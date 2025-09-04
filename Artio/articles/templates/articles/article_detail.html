@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ article.title }} - Artio{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Сообщения -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Хлебные крошки -->
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'article-list' %}">Articles</a></li>
+                    <li class="breadcrumb-item active">{{ article.title|truncatewords:5 }}</li>
+                </ol>
+            </nav>
+
+            <!-- Заголовок статьи -->
+            <article class="article-detail">
+                <header class="mb-4">
+                    <h1 class="article-title">{{ article.title }}</h1>
+                    
+                    <!-- Мета-информация -->
+                    <div class="article-meta d-flex align-items-center gap-3 text-muted mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-person me-1"></i>
+                            <span class="author">
+                                {% if article.author.get_full_name %}
+                                    {{ article.author.get_full_name }}
+                                {% else %}
+                                    {{ article.author.username }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-clock me-1"></i>
+                            <time datetime="{{ article.created_at|date:'c' }}">
+                                {{ article.created_at|date:"F j, Y" }}
+                            </time>
+                        </div>
+                        {% if article.updated_at != article.created_at %}
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-pencil me-1"></i>
+                                <span>Updated {{ article.updated_at|timesince }} ago</span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Кнопки действий для автора -->
+                    {% if user.is_authenticated and user == article.author %}
+                        <div class="article-actions mb-3">
+                            <div class="btn-group">
+                                <a href="{% url 'article-update' article.pk %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    {% endif %}
+                </header>
+
+                <!-- Содержание статьи -->
+                <div class="article-content">
+                    <div class="content-text">
+                        {{ article.content|linebreaks }}
+                    </div>
+                </div>
+
+                <!-- В секции после содержимого статьи -->
+<div class="mt-4">
+    <h4>Comments</h4>
+    {% if user.is_authenticated %}
+        <a href="{% url 'create-comment' article.pk %}" class="btn btn-primary mb-3">
+            <i class="bi bi-plus-circle"></i> Add Comment
+        </a>
+    {% else %}
+        <p class="text-muted">
+            <a href="{% url 'login' %}">Login</a> to leave a comment.
+        </p>
+    {% endif %}
+    
+    <!-- Список комментариев -->
+    {% for comment in article.comments.all %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <strong>{{ comment.author.username }}</strong>
+                    <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                </div>
+                <p class="mb-0">{{ comment.content }}</p>
+            </div>
+        </div>
+    {% empty %}
+        <p class="text-muted">No comments yet. Be the first to comment!</p>
+    {% endfor %}
+</div>
+
+                <!-- Теги и категории (если будут добавлены позже) -->
+                {% comment %}
+                <div class="article-tags mt-4">
+                    <span class="badge bg-secondary">Python</span>
+                    <span class="badge bg-secondary">Django</span>
+                    <span class="badge bg-secondary">Web Development</span>
+                </div>
+                {% endcomment %}
+
+                <!-- Статистика -->
+                <footer class="article-footer mt-5 pt-3 border-top">
+                    <div class="d-flex justify-content-between align-items-center text-muted">
+                        <small>
+                            <i class="bi bi-eye"></i> 0 views • 
+                            <i class="bi bi-chat"></i> 0 comments
+                        </small>
+                        <small>Article ID: {{ article.id }}</small>
+                    </div>
+                </footer>
+            </article>
+
+            <!-- Навигация между статьями -->
+            <nav class="article-navigation mt-5">
+                <div class="d-flex justify-content-between">
+                    {% if previous_article %}
+                        <a href="{% url 'article-detail' previous_article.pk %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Previous: {{ previous_article.title|truncatewords:3 }}
+                        </a>
+                    {% else %}
+                        <span></span>
+                    {% endif %}
+                    
+                    {% if next_article %}
+                        <a href="{% url 'article-detail' next_article.pk %}" class="btn btn-outline-secondary">
+                            Next: {{ next_article.title|truncatewords:3 }} <i class="bi bi-arrow-right"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </nav>
+
+            <!-- Секция комментариев (можно добавить позже) -->
+            {% comment %}
+            <section class="comments-section mt-5">
+                <h3 class="mb-4">Comments (0)</h3>
+                <div class="card">
+                    <div class="card-body">
+                        <p class="text-muted text-center">Comments feature coming soon!</p>
+                    </div>
+                </div>
+            </section>
+            {% endcomment %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения удаления -->
+{% if user.is_authenticated and user == article.author %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the article "{{ article.title }}"?</p>
+                <p class="text-danger"><strong>This action cannot be undone.</strong></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{% url 'article-delete' article.pk %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete Article</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .article-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1rem;
+        line-height: 1.2;
+    }
+
+    .article-content {
+        font-size: 1.1rem;
+        line-height: 1.8;
+        color: #34495e;
+    }
+
+    .content-text {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+
+    .article-meta {
+        font-size: 0.9rem;
+    }
+
+    .author {
+        font-weight: 500;
+        color: #3498db;
+    }
+
+    .article-actions .btn {
+        border-radius: 20px;
+        padding: 0.375rem 1rem;
+    }
+
+    .article-footer {
+        font-size: 0.85rem;
+    }
+
+    .article-navigation .btn {
+        border-radius: 20px;
+        max-width: 45%;
+        text-align: center;
+    }
+
+    @media (max-width: 768px) {
+        .article-title {
+            font-size: 2rem;
+        }
+        
+        .article-content {
+            font-size: 1rem;
+        }
+        
+        .article-meta {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 0.5rem !important;
+        }
+        
+        .article-navigation .btn {
+            max-width: 100%;
+            margin-bottom: 0.5rem;
+        }
+        
+        .article-navigation .d-flex {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}

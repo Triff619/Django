@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Add Comment - Artio{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Хлебные крошки -->
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'article-list' %}">Articles</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'article-detail' article.pk %}">{{ article.title|truncatewords:3 }}</a></li>
+                    <li class="breadcrumb-item active">Add Comment</li>
+                </ol>
+            </nav>
+
+            <!-- Заголовок -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4>Comment on: {{ article.title }}</h4>
+                    <p class="text-muted mb-0">by {{ article.author.username }}</p>
+                </div>
+            </div>
+
+            <!-- Форма комментария -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Write Your Comment</h5>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="id_content" class="form-label">Comment *</label>
+                            {{ form.content }}
+                            {% if form.content.errors %}
+                                <div class="text-danger mt-2">
+                                    {% for error in form.content.errors %}
+                                        <small>{{ error }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Share your thoughts about this article.</div>
+                        </div>
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'article-detail' article.pk %}" class="btn btn-secondary me-md-2">
+                                <i class="bi bi-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-chat"></i> Post Comment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Предыдущие комментарии (опционально) -->
+            {% if article.comments.exists %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">Recent Comments</h6>
+                </div>
+                <div class="card-body">
+                    {% for comment in article.comments.all|slice:":3" %}
+                        <div class="comment-preview mb-3 pb-3 border-bottom">
+                            <div class="d-flex align-items-center mb-2">
+                                <strong class="me-2">{{ comment.author.username }}</strong>
+                                <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                            </div>
+                            <p class="mb-0 text-muted">{{ comment.content|truncatewords:20 }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Стили для текстового поля */
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .comment-preview {
+        font-size: 0.9rem;
+    }
+
+    .card {
+        border: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+    }
+</style>
+{% endblock %}
